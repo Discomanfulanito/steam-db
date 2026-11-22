@@ -1,0 +1,21 @@
+namespace: silver
+
+tables:
+  daily_market_snapshot:
+    primary_key: [ticker, trade_date]
+    partition_by: trade_date
+    partition_transform: month
+    columns:
+      - { id: 1, name: ticker, type: string, required: true }
+      - { id: 2, name: trade_date, type: date, required: true }
+      - { id: 3, name: open, type: double, required: true }
+      - { id: 4, name: high, type: double, required: true }
+      - { id: 5, name: low, type: double, required: true }
+      - { id: 6, name: close, type: double, required: true }
+      - { id: 7, name: volume, type: long, required: true }
+      - { id: 8, name: daily_return_pct, type: double, required: false }
+      - { id: 9, name: treasury_10y_yield, type: double, required: false }
+      - { id: 10, name: updated_at, type: timestamptz, required: true }
+    quality_checks:
+      not_null: [ticker, trade_date, close, volume]
+      positive: [open, high, low, close]

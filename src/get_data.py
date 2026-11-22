@@ -1,22 +1,30 @@
-import requests
+from datetime import datetime, timezone
 from pathlib import Path
+from src.api.fred_client import fetch_fred_series
+from src.api.yfinance_client import fetch_stock_prices
 
-url = "https://stooq.com/db/d/?d=20261122&t=d"
-headers = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-    "Referer": "https://stooq.com/db/h/",
-    "Cookie": "PASTE_YOUR_SESSION_COOKIE_HERE"
-}
-
-response = requests.get(url, headers=headers, stream=True)
-if "zip" in response.headers.get("Content-Type", "") or response.content[:4] == b"PK\x03\x04":
-    Path("d_world_txt.zip").write_bytes(response.content)
-    print("Saved d_world_txt.zip")
-else:
-    print("Still blocked—session cookie may have expired or daily IP quota was reached.")
+LANDING_DIR = Path("data/landing")
+TICKERS = ["AAPL", "MSFT", "NVDA", "GOOGL"]
 
 
-from bs4 import BeautifulSoup
+def main() -> None:
+    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
-soup = BeautifulSoup(response.text, "html.parser")
-print(soup.get_text(" ", strip=True)[:500])
+    prices_dir = LANDING_DIR / "stock_prices"
+    macro_dir = LANDING_DIR / "macro_rates"
+    prices_dir.mkdir(parents=True, exist_ok=True)
+    macro_dir.mkdir(parents=True, exist_ok=True)
+
+    prices_df = fetch_stock_prices(TICKERS, period="1mo")
+    prices_file = prices_dir / f"prices_{ts}.parquet"
+    prices_df.write_parquet(prices_file)
+    print(f"Landed {len(prices_df)} stock rows -> {prices_file}")
+
+    macro_df = fetch_fred_series("DGS10")
+    macro_file = macro_dir / f"fred_dgs10_{ts}.parquet"
+    macro_df.write_parquet(macro_file)
+    print(f"Landed {len(macro_df)} macro rows -> {macro_file}")
+
+
+if __name__ == "__main__":
+    main()

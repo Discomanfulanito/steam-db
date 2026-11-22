@@ -1,0 +1,11 @@
+data/landing/**
+!data/landing/**/
+!data/landing/**/.gitkeep
+
+data/bronze/**
+!data/bronze/**/
+!data/bronze/**/.gitkeep
+
+data/silver/**
+!data/silver/**/
+!data/silver/**/.gitkeep
