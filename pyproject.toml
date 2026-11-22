@@ -7,3 +7,8 @@ dependencies = [
     "playwright>=1.65.2",
     "requests>=2.34.2",
 ]
+
+[dependency-groups]
+dev = [
+    "pyright>=1.1.414",
+]
