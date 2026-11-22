@@ -1,0 +1,9 @@
+[project]
+name = "steam-db"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "bs4>=0.0.2",
+    "playwright>=1.65.2",
+    "requests>=2.34.2",
+]
