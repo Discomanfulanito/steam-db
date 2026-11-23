@@ -20,7 +20,7 @@ def main() -> None:
     table_name = "daily_market_snapshot"
     table_spec = contract["tables"][table_name]
 
-    # 1. Load Bronze Iceberg tables into DuckDB via zero-copy Arrow scans
+    # Load Bronze Iceberg tables into DuckDB
     prices_table = catalog.load_table("bronze.stock_prices")
     macro_table = catalog.load_table("bronze.macro_rates")
 
@@ -28,14 +28,14 @@ def main() -> None:
     prices_table.scan().to_duckdb(table_name="bronze_stock_prices", connection=con)
     macro_table.scan().to_duckdb(table_name="bronze_macro_rates", connection=con)
 
-    # 2. Execute SQL transformation -> Polars DataFrame
+    # Execute SQL transformation to Polars DataFrame
     query = SQL_PATH.read_text(encoding="utf-8")
     silver_df = con.sql(query).pl()
 
-    # 3. Enforce Silver YAML contract quality checks BEFORE writing
+    # Enforce Silver YAML contract quality checks BEFORE writing
     validate_quality(silver_df, table_spec)
 
-    # 4. Upsert (MERGE) into Silver Iceberg table using primary keys
+    # MERGE into Silver Iceberg table using PKs
     silver_table = get_or_create_table(catalog, namespace, table_name, table_spec)
     aligned_arrow = to_aligned_arrow(silver_df, silver_table)
 

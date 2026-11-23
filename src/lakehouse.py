@@ -17,7 +17,8 @@ from pyiceberg.types import (
     TimestamptzType,
 )
 
-DATA_DIR = Path("data").resolve()
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = PROJECT_ROOT / "data"
 
 TYPE_MAP = {
     "string": StringType(),
