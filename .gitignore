@@ -9,3 +9,6 @@ data/bronze/**
 data/silver/**
 !data/silver/**/
 !data/silver/**/.gitkeep
+
+__pycache__/
+*.py[cod]
