@@ -24,3 +24,17 @@ tables:
       - { id: 3, name: value, type: double, required: false }
       - { id: 4, name: source, type: string, required: false }
       - { id: 5, name: ingested_at, type: timestamptz, required: false }
+
+  ticker_profiles:
+    partition_by: ingested_at
+    partition_transform: day
+    columns:
+      - { id: 1, name: ticker, type: string, required: false }
+      - { id: 2, name: company_name, type: string, required: false }
+      - { id: 3, name: sector, type: string, required: false }
+      - { id: 4, name: industry, type: string, required: false }
+      - { id: 5, name: exchange, type: string, required: false }
+      - { id: 6, name: currency, type: string, required: false }
+      - { id: 7, name: country, type: string, required: false }
+      - { id: 8, name: source, type: string, required: false }
+      - { id: 9, name: ingested_at, type: timestamptz, required: false }

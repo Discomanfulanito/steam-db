@@ -16,6 +16,28 @@ tables:
       - { id: 8, name: daily_return_pct, type: double, required: false }
       - { id: 9, name: treasury_10y_yield, type: double, required: false }
       - { id: 10, name: updated_at, type: timestamptz, required: true }
+      - { id: 11, name: company_name, type: string, required: false }   # point-in-time, from dim_ticker
+      - { id: 12, name: sector, type: string, required: false }
+      - { id: 13, name: industry, type: string, required: false }
     quality_checks:
       not_null: [ticker, trade_date, close, volume]
       positive: [open, high, low, close]
+
+  dim_ticker:
+    scd2:
+      business_key: [ticker]
+      tracked_columns: [company_name, sector, industry, exchange, currency, country]
+    primary_key: [ticker, valid_from]
+    columns:
+      - { id: 1, name: ticker, type: string, required: true }
+      - { id: 2, name: company_name, type: string, required: false }
+      - { id: 3, name: sector, type: string, required: false }
+      - { id: 4, name: industry, type: string, required: false }
+      - { id: 5, name: exchange, type: string, required: false }
+      - { id: 6, name: currency, type: string, required: false }
+      - { id: 7, name: country, type: string, required: false }
+      - { id: 8, name: valid_from, type: timestamptz, required: true }
+      - { id: 9, name: valid_to, type: timestamptz, required: false }   # NULL = open-ended
+      - { id: 10, name: is_current, type: boolean, required: true }
+    quality_checks:
+      not_null: [ticker, valid_from, is_current]

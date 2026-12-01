@@ -10,6 +10,7 @@ from pyiceberg.schema import Schema
 from pyiceberg.table import Table
 from pyiceberg.transforms import DayTransform, MonthTransform
 from pyiceberg.types import (
+    BooleanType,
     DateType,
     DoubleType,
     LongType,
@@ -23,6 +24,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 
 TYPE_MAP = {
     "string": StringType(),
+    "boolean": BooleanType(),
     "date": DateType(),
     "double": DoubleType(),
     "long": LongType(),
@@ -111,6 +113,21 @@ def get_or_create_table(
         )
     except TableAlreadyExistsError:
         return catalog.load_table(full_name)
+
+
+def evolve_schema(table: Table, table_spec: dict) -> list[str]:
+    """Adds contract columns missing from the table (always as optional).
+
+    Additive only; never changes nullability of existing columns, so primary
+    key fields stay required. Returns the names of added columns.
+    """
+    existing = {f.name for f in table.schema().fields}
+    missing = [c for c in table_spec["columns"] if c["name"] not in existing]
+    if missing:
+        with table.update_schema() as update:
+            for col in missing:
+                update.add_column(col["name"], TYPE_MAP[col["type"]], required=False)
+    return [c["name"] for c in missing]
 
 
 def validate_quality(df: pl.DataFrame, table_spec: dict) -> None:

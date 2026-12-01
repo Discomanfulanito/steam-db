@@ -31,3 +31,34 @@ def fetch_stock_prices(tickers: list[str], period: str = "1mo") -> pl.DataFrame:
         raise RuntimeError("No stock data returned from yfinance.")
 
     return pl.concat(frames)
+
+
+PROFILE_FIELDS = {
+    "company_name": "longName",
+    "sector": "sector",
+    "industry": "industry",
+    "exchange": "exchange",
+    "currency": "currency",
+    "country": "country",
+}
+
+
+def fetch_ticker_profiles(tickers: list[str]) -> pl.DataFrame:
+    """Fetches slowly-changing descriptive attributes per ticker."""
+    ingested_at = datetime.now(UTC)
+    rows: list[dict[str, str | None]] = []
+
+    for symbol in tickers:
+        info = yf.Ticker(symbol).info or {}
+        row: dict[str, str | None] = {"ticker": symbol}
+        for col, yf_key in PROFILE_FIELDS.items():
+            value = info.get(yf_key)
+            row[col] = str(value) if value is not None else None
+        rows.append(row)
+
+    schema = {"ticker": pl.String, **{c: pl.String for c in PROFILE_FIELDS}}
+    return pl.DataFrame(rows, schema=schema).with_columns(
+        pl.lit("yfinance").alias("source"),
+        pl.lit(ingested_at).cast(pl.Datetime("us", "UTC")).alias("ingested_at"),
+    )
+

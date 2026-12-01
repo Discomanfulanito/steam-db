@@ -2,6 +2,7 @@ import shutil
 from pathlib import Path
 
 import polars as pl
+from pyiceberg.table import Table
 
 from src.lakehouse import (
     get_catalog,
@@ -12,6 +13,15 @@ from src.lakehouse import (
 
 LANDING_DIR = Path("data/landing")
 CONTRACT_PATH = Path("contracts/bronze/bronze_contract.yml")
+
+
+AUDIT_BRANCH = "audit"
+
+
+def _remove_branch_if_exists(table: Table, branch: str) -> None:
+    table.refresh()
+    if branch in table.metadata.refs:
+        table.manage_snapshots().remove_branch(branch).commit()
 
 
 def ingest_table(catalog, namespace: str, table_name: str, table_spec: dict) -> None:
@@ -37,20 +47,32 @@ def ingest_table(catalog, namespace: str, table_name: str, table_spec: dict) -> 
         table.append(arrow_data)
     else:
         main_id = snapshot.snapshot_id
+
+        # A crashed earlier run may have left its branch behind; it only ever
+        # holds unpublished data, so it is safe to discard.
+        _remove_branch_if_exists(table, AUDIT_BRANCH)
         table.manage_snapshots().create_branch(
-            snapshot_id=main_id, branch_name="audit"
+            snapshot_id=main_id, branch_name=AUDIT_BRANCH
         ).commit()
-        table.append(arrow_data, branch="audit")
 
-        # Audit the staged branch before promoting to main
-        audit_snap = table.snapshot_by_name("audit")
-        assert audit_snap is not None, "Audit branch snapshot missing"
-        staged_rows = table.scan(snapshot_id=audit_snap.snapshot_id).to_arrow().num_rows
-        assert staged_rows > 0, "Audit failed: staged branch is empty"
+        try:
+            table.append(arrow_data, branch=AUDIT_BRANCH)
 
-        # Publish: point `main` to the `audit` branch snapshot and clean up
-        table.manage_snapshots().set_current_snapshot(ref_name="audit").commit()
-        table.manage_snapshots().remove_branch("audit").commit()
+            # Audit the staged branch before promoting to main
+            audit_snap = table.snapshot_by_name(AUDIT_BRANCH)
+            assert audit_snap is not None, "Audit branch snapshot missing"
+            staged_rows = (
+                table.scan(snapshot_id=audit_snap.snapshot_id).to_arrow().num_rows
+            )
+            assert staged_rows > 0, "Audit failed: staged branch is empty"
+
+            # Publish: point `main` to the audit branch snapshot
+            table.manage_snapshots().set_current_snapshot(
+                ref_name=AUDIT_BRANCH
+            ).commit()
+        finally:
+            # Runs on success and on failure, so no branch is ever left behind
+            _remove_branch_if_exists(table, AUDIT_BRANCH)
 
     # Move processed files so re-runs stay idempotent
     archive_dir = source_dir / "_processed"
