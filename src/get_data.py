@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from pathlib import Path
+from prefect import task
 
 from src.api.fred_client import fetch_fred_series
 from src.api.yfinance_client import fetch_stock_prices, fetch_ticker_profiles
@@ -8,34 +9,28 @@ LANDING_DIR = Path("data/landing")
 TICKERS = ["AAPL", "MSFT", "NVDA", "GOOGL"]
 
 
-def main() -> None:
+def _save_landing(df, table_name: str) -> Path:
     ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
-
-    prices_dir = LANDING_DIR / "stock_prices"
-    macro_dir = LANDING_DIR / "macro_rates"
-    profiles_dir = LANDING_DIR / "ticker_profiles"
-    prices_dir.mkdir(parents=True, exist_ok=True)
-    profiles_dir.mkdir(parents=True, exist_ok=True)
-    macro_dir.mkdir(parents=True, exist_ok=True)
-
-    # Yahoo Finance - Stock OHLCV
-    prices_df = fetch_stock_prices(TICKERS, period="1mo")
-    prices_file = prices_dir / f"prices_{ts}.parquet"
-    prices_df.write_parquet(prices_file)
-    print(f"Landed {len(prices_df)} stock rows -> {prices_file}")
-
-    # Yahoo Finance - Slowly-changing ticker attributes (SCD2)
-    profiles_df = fetch_ticker_profiles(TICKERS)
-    profiles_file = profiles_dir / f"profiles_{ts}.parquet"
-    profiles_df.write_parquet(profiles_file)
-    print(f"Landed {len(profiles_df)} profile rows -> {profiles_file}")
-
-    # FRED - Macroeconomic time series
-    macro_df = fetch_fred_series("DGS10")
-    macro_file = macro_dir / f"fred_dgs10_{ts}.parquet"
-    macro_df.write_parquet(macro_file)
-    print(f"Landed {len(macro_df)} macro rows -> {macro_file}")
+    out_dir = LANDING_DIR / table_name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{table_name}_{ts}.parquet"
+    df.write_parquet(path)
+    return path
 
 
-if __name__ == "__main__":
-    main()
+@task(name="fetch-stock-prices", retries=3, retry_delay_seconds=15)
+def fetch_prices_task() -> Path:
+    df = fetch_stock_prices(TICKERS, period="1mo")
+    return _save_landing(df, "stock_prices")
+
+
+@task(name="fetch-ticker-profiles", retries=3, retry_delay_seconds=15)
+def fetch_profiles_task() -> Path:
+    df = fetch_ticker_profiles(TICKERS)
+    return _save_landing(df, "ticker_profiles")
+
+
+@task(name="fetch-macro-rates", retries=3, retry_delay_seconds=15)
+def fetch_macro_task() -> Path:
+    df = fetch_fred_series("DGS10")
+    return _save_landing(df, "macro_rates")

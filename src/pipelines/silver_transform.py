@@ -3,6 +3,7 @@ from pathlib import Path
 
 import duckdb
 import polars as pl
+from prefect import task
 
 from src.lakehouse import (
     evolve_schema,
@@ -17,7 +18,8 @@ CONTRACT_PATH = Path("contracts/silver/silver_contract.yml")
 SQL_PATH = Path("sql/transforms/silver_daily_market.sql")
 
 
-def main(full_refresh: bool = False) -> None:
+@task(name="silver-daily-market")
+def build_daily_market(full_refresh: bool = False) -> None:
     catalog = get_catalog()
     contract = load_contract(CONTRACT_PATH)
     namespace = contract["namespace"]
@@ -94,4 +96,4 @@ if __name__ == "__main__":
         action="store_true",
         help="Overwrite the silver table instead of upserting (use after schema changes).",
     )
-    main(full_refresh=parser.parse_args().full_refresh)
+    build_daily_market(full_refresh=parser.parse_args().full_refresh)

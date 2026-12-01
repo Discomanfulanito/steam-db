@@ -1,5 +1,5 @@
 from pathlib import Path
-
+from prefect import task
 import polars as pl
 
 from src.lakehouse import (
@@ -15,7 +15,8 @@ CONTRACT_PATH = Path("contracts/silver/silver_contract.yml")
 TABLE_NAME = "dim_ticker"
 
 
-def main() -> None:
+@task(name="silver-dim-ticker")
+def update_dim_ticker() -> None:
     catalog = get_catalog()
     contract = load_contract(CONTRACT_PATH)
     namespace = contract["namespace"]
@@ -59,4 +60,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    update_dim_ticker()
