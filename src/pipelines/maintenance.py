@@ -46,7 +46,6 @@ def compact_bronze_table(
 
     target_bytes = target_size_mb * 1024 * 1024
 
-    # Unnest partition struct (e.g., ingested_at_day) and find fragmented partitions
     partitioned = files_df.unnest("partition")
     if "ingested_at_day" not in partitioned.columns:
         return 0
@@ -86,7 +85,6 @@ def compact_bronze_table(
         part_df = table.scan(row_filter=row_filter).to_polars()
         aligned = to_aligned_arrow(part_df, table)
 
-        # Atomically replaces only the matching partition files with 1 ZSTD file
         table.overwrite(aligned, overwrite_filter=row_filter)
         print(
             f"{full_name} ({day}): compacted {row['file_count']} files -> "
@@ -135,7 +133,6 @@ def expire_table_snapshots(
         with table.transaction() as tx:
             tx.set_properties(desired_props)
 
-    # Never touch the newest `min_snapshots_to_keep` snapshots or the active snapshot
     protected_ids = {s.snapshot_id for s in snapshots[-min_snapshots_to_keep:]}
     if current := table.current_snapshot():
         protected_ids.add(current.snapshot_id)
@@ -177,7 +174,6 @@ def maintenance_flow(
     bronze_tables = _discover_tables([BRONZE_CONTRACT])
     silver_tables = _discover_tables([SILVER_CONTRACT])
 
-    # 1. Compact fragmented Bronze partitions first (creates a clean snapshot)
     for ns, tbl in bronze_tables:
         compact_bronze_table(
             namespace=ns,
@@ -186,7 +182,6 @@ def maintenance_flow(
             dry_run=dry_run,
         )
 
-    # 2. Expire old snapshots and delete unreferenced Parquet/manifest files
     for ns, tbl in bronze_tables:
         expire_table_snapshots(
             namespace=ns,
