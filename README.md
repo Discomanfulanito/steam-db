@@ -1,0 +1,7 @@
+[![CI](https://github.com/Discomanfulanito/steam-db/actions/workflows/testing.yml/badge.svg)](https://github.com/Discomanfulanito/steam-db/actions/workflows/test.yml)
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![uv](https://img.shields.io/badge/uv-package%20manager-DE5FE9?logo=uv&logoColor=white)
+![Polars](https://img.shields.io/badge/Polars-DataFrames-CD792C?logo=polars&logoColor=white)
+![DuckDB](https://img.shields.io/badge/DuckDB-SQL-FFF000?logo=duckdb&logoColor=black)
+![Apache Iceberg](https://img.shields.io/badge/Apache%20Iceberg-Lakehouse-00A8E8?logo=apache&logoColor=white)
+![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)
