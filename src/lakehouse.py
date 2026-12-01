@@ -1,4 +1,5 @@
 from pathlib import Path
+
 import polars as pl
 import pyarrow as pa
 import yaml
@@ -87,7 +88,9 @@ def build_schema_and_partition(table_spec: dict) -> tuple[Schema, PartitionSpec]
     return schema, partition_spec
 
 
-def get_or_create_table(catalog: Catalog, namespace: str, table_name: str, table_spec: dict) -> Table:
+def get_or_create_table(
+    catalog: Catalog, namespace: str, table_name: str, table_spec: dict
+) -> Table:
     try:
         catalog.create_namespace(namespace)
     except NamespaceAlreadyExistsError:
@@ -101,7 +104,10 @@ def get_or_create_table(catalog: Catalog, namespace: str, table_name: str, table
             identifier=full_name,
             schema=schema,
             partition_spec=partition_spec,
-            properties={"format-version": "2", "write.parquet.compression-codec": "zstd"},
+            properties={
+                "format-version": "2",
+                "write.parquet.compression-codec": "zstd",
+            },
         )
     except TableAlreadyExistsError:
         return catalog.load_table(full_name)
@@ -114,12 +120,16 @@ def validate_quality(df: pl.DataFrame, table_spec: dict) -> None:
     for col in checks.get("not_null", []):
         null_count = df.filter(pl.col(col).is_null()).height
         if null_count > 0:
-            raise ValueError(f"Contract violation: column '{col}' has {null_count} null values.")
+            raise ValueError(
+                f"Contract violation: column '{col}' has {null_count} null values."
+            )
 
     for col in checks.get("positive", []):
         bad_count = df.filter(pl.col(col) <= 0).height
         if bad_count > 0:
-            raise ValueError(f"Contract violation: column '{col}' has {bad_count} non-positive values.")
+            raise ValueError(
+                f"Contract violation: column '{col}' has {bad_count} non-positive values."
+            )
 
 
 def to_aligned_arrow(df: pl.DataFrame, table: Table) -> pa.Table:

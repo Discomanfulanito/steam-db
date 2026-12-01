@@ -1,6 +1,8 @@
 import shutil
 from pathlib import Path
+
 import polars as pl
+
 from src.lakehouse import (
     get_catalog,
     get_or_create_table,
@@ -30,12 +32,14 @@ def ingest_table(catalog, namespace: str, table_name: str, table_spec: dict) -> 
 
     # Write-Audit-Publish (WAP) using an Iceberg branch
     snapshot = table.current_snapshot()
-    
+
     if snapshot is None:
         table.append(arrow_data)
     else:
         main_id = snapshot.snapshot_id
-        table.manage_snapshots().create_branch(snapshot_id=main_id, branch_name="audit").commit()
+        table.manage_snapshots().create_branch(
+            snapshot_id=main_id, branch_name="audit"
+        ).commit()
         table.append(arrow_data, branch="audit")
 
         # Audit the staged branch before promoting to main
@@ -56,7 +60,9 @@ def ingest_table(catalog, namespace: str, table_name: str, table_spec: dict) -> 
 
     committed_snapshot = table.current_snapshot()
     assert committed_snapshot is not None
-    print(f"Committed {len(df)} rows to {namespace}.{table_name} (snapshot: {committed_snapshot.snapshot_id})")
+    print(
+        f"Committed {len(df)} rows to {namespace}.{table_name} (snapshot: {committed_snapshot.snapshot_id})"
+    )
 
 
 def main() -> None:

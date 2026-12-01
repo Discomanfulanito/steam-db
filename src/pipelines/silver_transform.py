@@ -1,6 +1,7 @@
 from pathlib import Path
-import polars as pl
+
 import duckdb
+
 from src.lakehouse import (
     get_catalog,
     get_or_create_table,

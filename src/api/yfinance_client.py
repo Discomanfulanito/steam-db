@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 import polars as pl
 import yfinance as yf
 
@@ -6,7 +7,7 @@ import yfinance as yf
 def fetch_stock_prices(tickers: list[str], period: str = "1mo") -> pl.DataFrame:
     """Fetches daily OHLCV bars from Yahoo Finance."""
     frames: list[pl.DataFrame] = []
-    ingested_at = datetime.now(timezone.utc)
+    ingested_at = datetime.now(UTC)
 
     for symbol in tickers:
         hist = yf.Ticker(symbol).history(period=period).reset_index()

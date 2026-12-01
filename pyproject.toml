@@ -13,6 +13,7 @@ dependencies = [
     "pyiceberg[pyarrow,pyiceberg-core,sql-sqlite]>=0.12.0",
     "pyyaml>=6.0.4",
     "requests>=2.34.2",
+    "ruff>=0.17.6",
     "s3fs>=2026.9.0",
     "yfinance>=1.8.0",
 ]

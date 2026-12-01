@@ -1,6 +1,8 @@
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
+
 import polars as pl
 import pytest
+
 from src.lakehouse import build_schema_and_partition, load_contract, validate_quality
 
 
@@ -28,7 +30,7 @@ def test_silver_quality_gate_blocks_negative_prices():
             "volume": [50_000_000],
             "daily_return_pct": [0.5],
             "treasury_10y_yield": [4.25],
-            "updated_at": [datetime.now(timezone.utc)],
+            "updated_at": [datetime.now(UTC)],
         }
     )
 

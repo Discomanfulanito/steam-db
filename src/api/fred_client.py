@@ -1,5 +1,6 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from io import BytesIO
+
 import httpx
 import polars as pl
 
@@ -10,7 +11,7 @@ def fetch_fred_series(series_id: str = "DGS10") -> pl.DataFrame:
     response = httpx.get(url, timeout=30.0)
     response.raise_for_status()
 
-    ingested_at = datetime.now(timezone.utc)
+    ingested_at = datetime.now(UTC)
 
     # FRED represents bank holidays / missing observations as "."
     raw = pl.read_csv(BytesIO(response.content), null_values=["."])

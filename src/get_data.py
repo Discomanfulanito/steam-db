@@ -1,5 +1,6 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+
 from src.api.fred_client import fetch_fred_series
 from src.api.yfinance_client import fetch_stock_prices
 
@@ -8,14 +9,14 @@ TICKERS = ["AAPL", "MSFT", "NVDA", "GOOGL"]
 
 
 def main() -> None:
-    ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    ts = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
 
     prices_dir = LANDING_DIR / "stock_prices"
     macro_dir = LANDING_DIR / "macro_rates"
     prices_dir.mkdir(parents=True, exist_ok=True)
     macro_dir.mkdir(parents=True, exist_ok=True)
 
-    # Fetch stock OHLCV from Yahoo Finance 
+    # Fetch stock OHLCV from Yahoo Finance
     prices_df = fetch_stock_prices(TICKERS, period="1mo")
     prices_file = prices_dir / f"prices_{ts}.parquet"
     prices_df.write_parquet(prices_file)
