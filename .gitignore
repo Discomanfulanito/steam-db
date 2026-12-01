@@ -13,4 +13,9 @@ data/silver/**
 __pycache__/
 *.py[cod]
 
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
 PERSONAL_TODO.md
