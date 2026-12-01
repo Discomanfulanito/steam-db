@@ -12,3 +12,5 @@ data/silver/**
 
 __pycache__/
 *.py[cod]
+
+PERSONAL_TODO.md
