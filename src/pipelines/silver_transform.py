@@ -55,7 +55,9 @@ def main(full_refresh: bool = False) -> None:
     # Guard: overlapping dim versions would fan out facts and duplicate PKs
     pk = table_spec["primary_key"]
     if silver_df.select(pl.struct(pk).is_duplicated().any()).item():
-        raise ValueError("Duplicate (ticker, trade_date) after dim join: overlapping SCD2 versions.")
+        raise ValueError(
+            "Duplicate (ticker, trade_date) after dim join: overlapping SCD2 versions."
+        )
 
     # MERGE into Silver Iceberg table using PKs
     silver_table = get_or_create_table(catalog, namespace, table_name, table_spec)

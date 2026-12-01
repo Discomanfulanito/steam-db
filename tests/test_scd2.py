@@ -56,7 +56,12 @@ def test_new_key_is_backdated_but_changed_key_uses_real_timestamp():
     cur = dim([("AAPL", "Tech", "Hardware", INITIAL_VALID_FROM, None, True)])
     out = run(
         cur,
-        snap([("AAPL", "Tech", "Consumer Electronics", T2), ("MSFT", "Tech", "Software", T2)]),
+        snap(
+            [
+                ("AAPL", "Tech", "Consumer Electronics", T2),
+                ("MSFT", "Tech", "Software", T2),
+            ]
+        ),
     )
     by = {(r["ticker"], r["is_current"]): r for r in out.iter_rows(named=True)}
     assert by[("MSFT", True)]["valid_from"] == INITIAL_VALID_FROM
@@ -71,7 +76,9 @@ def test_unchanged_snapshot_is_noop():
 
 def test_change_closes_old_and_opens_new():
     cur = dim([("AAPL", "Tech", "Hardware", T1, None, True)])
-    out = run(cur, snap([("AAPL", "Tech", "Consumer Electronics", T2)])).sort("valid_from")
+    out = run(cur, snap([("AAPL", "Tech", "Consumer Electronics", T2)])).sort(
+        "valid_from"
+    )
     old, new = out.row(0, named=True), out.row(1, named=True)
 
     assert (old["valid_from"], old["valid_to"], old["is_current"]) == (T1, T2, False)
@@ -96,9 +103,8 @@ def test_rerun_is_idempotent_and_invariants_hold():
     changes = run(cur, incoming)
 
     # Apply changes like the Iceberg upsert: replace rows on (ticker, valid_from)
-    merged = (
-        pl.concat([cur, changes], how="vertical_relaxed")
-        .unique(subset=["ticker", "valid_from"], keep="last")
+    merged = pl.concat([cur, changes], how="vertical_relaxed").unique(
+        subset=["ticker", "valid_from"], keep="last"
     )
     assert_single_current(merged, KEY)
     assert run(merged, incoming).is_empty()

@@ -15,7 +15,12 @@ from src.pipelines import bronze_ingest, silver_dim_ticker, silver_transform
 TS = pl.Datetime("us", "UTC")
 T1 = datetime(2026, 11, 5, 9, 0, tzinfo=UTC)
 T2 = datetime(2026, 11, 20, 12, 0, tzinfo=UTC)
-TRADE_DATES = [date(2026, 11, 18), date(2026, 11, 19), date(2026, 11, 20), date(2026, 11, 23)]
+TRADE_DATES = [
+    date(2026, 11, 18),
+    date(2026, 11, 19),
+    date(2026, 11, 20),
+    date(2026, 11, 23),
+]
 
 
 @pytest.fixture
@@ -46,9 +51,15 @@ def prices_df() -> pl.DataFrame:
             "ingested_at": [T1] * n,
         },
         schema={
-            "ticker": pl.String, "trade_date": pl.Date, "open": pl.Float64,
-            "high": pl.Float64, "low": pl.Float64, "close": pl.Float64,
-            "volume": pl.Int64, "source": pl.String, "ingested_at": TS,
+            "ticker": pl.String,
+            "trade_date": pl.Date,
+            "open": pl.Float64,
+            "high": pl.Float64,
+            "low": pl.Float64,
+            "close": pl.Float64,
+            "volume": pl.Int64,
+            "source": pl.String,
+            "ingested_at": TS,
         },
     )
 
@@ -64,8 +75,11 @@ def macro_df() -> pl.DataFrame:
             "ingested_at": [T1] * n,
         },
         schema={
-            "series_id": pl.String, "observation_date": pl.Date,
-            "value": pl.Float64, "source": pl.String, "ingested_at": TS,
+            "series_id": pl.String,
+            "observation_date": pl.Date,
+            "value": pl.Float64,
+            "source": pl.String,
+            "ingested_at": TS,
         },
     )
 
@@ -84,9 +98,15 @@ def profile_df(sector: str, ingested_at: datetime) -> pl.DataFrame:
             "ingested_at": [ingested_at],
         },
         schema={
-            "ticker": pl.String, "company_name": pl.String, "sector": pl.String,
-            "industry": pl.String, "exchange": pl.String, "currency": pl.String,
-            "country": pl.String, "source": pl.String, "ingested_at": TS,
+            "ticker": pl.String,
+            "company_name": pl.String,
+            "sector": pl.String,
+            "industry": pl.String,
+            "exchange": pl.String,
+            "currency": pl.String,
+            "country": pl.String,
+            "source": pl.String,
+            "ingested_at": TS,
         },
     )
 
@@ -122,7 +142,12 @@ def test_attribute_change_flows_through_to_point_in_time_facts(landing):
         snapshot_id=snap.snapshot_id, branch_name="audit"
     ).commit()
 
-    land(landing, "ticker_profiles", "profiles_2.parquet", profile_df("Communication", T2))
+    land(
+        landing,
+        "ticker_profiles",
+        "profiles_2.parquet",
+        profile_df("Communication", T2),
+    )
     bronze_ingest.main()  # must survive the stale branch and clean up after itself
     profiles.refresh()
     assert "audit" not in profiles.metadata.refs
@@ -134,8 +159,16 @@ def test_attribute_change_flows_through_to_point_in_time_facts(landing):
     dim = catalog.load_table("silver.dim_ticker").scan().to_polars().sort("valid_from")
     assert dim.height == 2
     old, new = dim.row(0, named=True), dim.row(1, named=True)
-    assert (old["sector"], old["is_current"], old["valid_to"]) == ("Technology", False, T2)
-    assert (new["sector"], new["is_current"], new["valid_from"]) == ("Communication", True, T2)
+    assert (old["sector"], old["is_current"], old["valid_to"]) == (
+        "Technology",
+        False,
+        T2,
+    )
+    assert (new["sector"], new["is_current"], new["valid_from"]) == (
+        "Communication",
+        True,
+        T2,
+    )
     assert new["valid_to"] is None
 
     # --- Facts carry the sector that was valid on their trade date -----------

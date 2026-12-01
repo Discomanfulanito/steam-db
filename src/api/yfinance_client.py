@@ -61,4 +61,3 @@ def fetch_ticker_profiles(tickers: list[str]) -> pl.DataFrame:
         pl.lit("yfinance").alias("source"),
         pl.lit(ingested_at).cast(pl.Datetime("us", "UTC")).alias("ingested_at"),
     )
-

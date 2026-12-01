@@ -90,10 +90,7 @@ def compute_scd2_changes(
 def assert_single_current(dim: pl.DataFrame, key: list[str]) -> None:
     """Invariant: exactly one open version per business key, no overlaps."""
     dupes = (
-        dim.filter(pl.col("is_current"))
-        .group_by(key)
-        .len()
-        .filter(pl.col("len") > 1)
+        dim.filter(pl.col("is_current")).group_by(key).len().filter(pl.col("len") > 1)
     )
     if dupes.height:
         raise ValueError(f"SCD2 violation: {dupes.height} keys have >1 current row.")
@@ -108,4 +105,3 @@ def assert_single_current(dim: pl.DataFrame, key: list[str]) -> None:
     )
     if bad.height:
         raise ValueError(f"SCD2 violation: {bad.height} versions overlap or have gaps.")
-    
