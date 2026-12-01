@@ -1,5 +1,6 @@
 from datetime import UTC, datetime
 from pathlib import Path
+
 from prefect import task
 
 from src.api.fred_client import fetch_fred_series

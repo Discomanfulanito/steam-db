@@ -1,4 +1,5 @@
 import argparse
+
 from prefect import flow
 from prefect.futures import wait
 
@@ -10,18 +11,19 @@ from src.pipelines.silver_transform import build_daily_market
 
 @flow(name="daily-market-lakehouse")
 def daily_lakehouse_flow(full_refresh: bool = False) -> None:
-
+    # Ingestion
     prices_file = fetch_prices_task.submit()
     profiles_file = fetch_profiles_task.submit()
     macro_file = fetch_macro_task.submit()
 
+    # Bronze
     b_prices = ingest_bronze_task.submit("stock_prices", prices_file)
     b_profiles = ingest_bronze_task.submit("ticker_profiles", profiles_file)
     b_macro = ingest_bronze_task.submit("macro_rates", macro_file)
 
     wait([b_prices, b_profiles, b_macro])
 
-    # 4. Run Silver sequentially (dim_ticker must finish before fact join)
+    # Silver
     update_dim_ticker()
     build_daily_market(full_refresh=full_refresh)
 

@@ -26,12 +26,9 @@ def build_daily_market(full_refresh: bool = False) -> None:
     table_name = "daily_market_snapshot"
     table_spec = contract["tables"][table_name]
 
-    # Load Bronze Iceberg tables into DuckDB
     prices_table = catalog.load_table("bronze.stock_prices")
     macro_table = catalog.load_table("bronze.macro_rates")
 
-    # SCD2 dimension for the point-in-time join. Dates are derived in Polars (UTC)
-    # so the SQL doesn't depend on DuckDB's session time zone.
     dim_df = (
         catalog.load_table(f"{namespace}.dim_ticker")
         .scan()
@@ -47,11 +44,9 @@ def build_daily_market(full_refresh: bool = False) -> None:
     prices_table.scan().to_duckdb(table_name="bronze_stock_prices", connection=con)
     macro_table.scan().to_duckdb(table_name="bronze_macro_rates", connection=con)
 
-    # Execute SQL transformation to Polars DataFrame
     query = SQL_PATH.read_text(encoding="utf-8")
     silver_df = con.sql(query).pl()
 
-    # Enforce Silver YAML contract quality checks BEFORE writing
     validate_quality(silver_df, table_spec)
 
     # Guard: overlapping dim versions would fan out facts and duplicate PKs
@@ -61,7 +56,6 @@ def build_daily_market(full_refresh: bool = False) -> None:
             "Duplicate (ticker, trade_date) after dim join: overlapping SCD2 versions."
         )
 
-    # MERGE into Silver Iceberg table using PKs
     silver_table = get_or_create_table(catalog, namespace, table_name, table_spec)
     added = evolve_schema(silver_table, table_spec)
     if added:
@@ -84,7 +78,6 @@ def build_daily_market(full_refresh: bool = False) -> None:
             f"inserted: {upsert_result.rows_inserted}, updated: {upsert_result.rows_updated}"
         )
 
-    # Preview latest output
     print("\nLatest Silver Rows:")
     print(silver_table.scan().to_polars().tail(8))
 

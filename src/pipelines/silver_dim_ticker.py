@@ -1,6 +1,7 @@
 from pathlib import Path
-from prefect import task
+
 import polars as pl
+from prefect import task
 
 from src.lakehouse import (
     get_catalog,
@@ -43,8 +44,6 @@ def update_dim_ticker() -> None:
 
     validate_quality(changes, table_spec)
 
-    # One atomic commit: closes old versions (PK match -> update) and
-    # inserts new versions (new PK -> insert).
     result = dim_table.upsert(
         df=to_aligned_arrow(changes, dim_table),
         join_cols=table_spec["primary_key"],
